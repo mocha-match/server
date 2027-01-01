@@ -1,0 +1,44 @@
+{
+    "name": "mocha-server",
+    "version": "1.0.0",
+    "description": "Mocha hizmetlerini başlatacak olan api sunucusu",
+    "main": "index.js",
+    "scripts": {
+        "dev": "cls && tsx watch --env-file=.env src/main.ts",
+        "build": "tsup",
+        "start": "node --env-file=.env dist/main.js",
+        "test": "cls && tsx --env-file=.env src/tests/index.ts"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/mocha-match/server.git"
+    },
+    "keywords": [
+        "mocha",
+        "dating",
+        "api"
+    ],
+    "author": "Burak (Nexor)",
+    "license": "ISC",
+    "type": "module",
+    "bugs": {
+        "url": "https://github.com/mocha-match/server/issues"
+    },
+    "homepage": "https://github.com/mocha-match/server#readme",
+    "dependencies": {
+        "@akashrajpurohit/snowflake-id": "^2.0.0",
+        "@hono/node-server": "^2.2.0",
+        "@hono/zod-validator": "^0.9.4",
+        "google-auth-library": "^11.4.1",
+        "hono": "^5.0.8",
+        "kysely": "^0.29.10",
+        "mysql2": "^3.27.0",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.12",
+        "tsup": "^9.0.0",
+        "tsx": "^4.23.18",
+        "typescript": "^7.1.2"
+    }
+}

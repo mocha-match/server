@@ -1,0 +1,13 @@
+# Paketler
+node_modules/
+
+# Paket Yöneticisi
+package-lock.json
+
+# ENV Dosyaları
+.env
+.env.*
+!.env.example
+
+# Build
+dist/
