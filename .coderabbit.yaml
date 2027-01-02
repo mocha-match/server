@@ -1,1 +1,9 @@
 language: "tr"
+reviews:
+  enable_prompt_for_ai_agents: false
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Düzeltme gerektiren her yorumda, kodu yorumun içinde
+        GitHub suggestion bloğu olarak ver. Suggestion mümkün
+        değilse diff bloğu olarak göster.
