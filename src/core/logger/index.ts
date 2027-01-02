@@ -13,10 +13,12 @@
 
 //
 // Claude AI ile oluşturulup düzenlenmiştir.
+// Son Düzenleme: 02.01.2027, 15:47:10
 //
 
 import fs from "node:fs";
 import path from "node:path";
+import { finished } from "node:stream";
 
 type LOG_SEVIYE = "DEBUG" | "INFO" | "WARN" | "ERROR" | "FATAL";
 
@@ -36,8 +38,25 @@ const LOG_DIZIN = path.resolve(process.cwd(), "logs");
 // Her seviye için açık olan akış ve ait olduğu tarih
 const akislar = new Map<LOG_SEVIYE, { tarih: string; stream: fs.WriteStream }>();
 
+// Kapatılması henüz tamamlanmamış akışlar
+const kapananlar = new Set<Promise<void>>();
+
+// Akışı kapatır; tamamlanma sözünü bitene kadar saklar
+function akisKapat(stream: fs.WriteStream): void
+{
+    const soz = new Promise<void>((resolve) => {
+        finished(stream, () => {
+            kapananlar.delete(soz);
+            resolve();
+        });
+    });
+
+    kapananlar.add(soz);
+    stream.end();
+}
+
 // logs/<tarih>/<seviye>.log dosyasının akışını döndürür
-function logStream(tarih: string, seviye: LOG_SEVIYE): fs.WriteStream
+function logStream(tarih: string, seviye: LOG_SEVIYE): fs.WriteStream | undefined
 {
     const mevcut = akislar.get(seviye);
 
@@ -46,36 +65,40 @@ function logStream(tarih: string, seviye: LOG_SEVIYE): fs.WriteStream
     }
 
     // Gün değiştiyse eski dosyayı kapat
-    mevcut?.stream.end();
+    if (mevcut) {
+        akisKapat(mevcut.stream);
+        akislar.delete(seviye);
+    }
 
-    const klasor = path.join(LOG_DIZIN, tarih);
-    fs.mkdirSync(klasor, { recursive: true });
+    try {
+        const klasor = path.join(LOG_DIZIN, tarih);
+        fs.mkdirSync(klasor, { recursive: true });
 
-    const stream = fs.createWriteStream(path.join(klasor, `${seviye.toLowerCase()}.log`), {
-        flags: "a",
-        encoding: "utf8",
-    });
+        const stream = fs.createWriteStream(path.join(klasor, `${seviye.toLowerCase()}.log`), {
+            flags: "a",
+            encoding: "utf8",
+        });
 
-    stream.on("error", (err) => {
-        console.error("Log dosyasına veri yazılamadı:", err);
-        if (akislar.get(seviye)?.stream === stream) akislar.delete(seviye);
-    });
+        stream.on("error", (err) => {
+            console.error("Log dosyasına veri yazılamadı:", err);
+            if (akislar.get(seviye)?.stream === stream) akislar.delete(seviye);
+        });
 
-    akislar.set(seviye, { tarih, stream });
-    return stream;
+        akislar.set(seviye, { tarih, stream });
+        return stream;
+    } catch (err) {
+        console.error("Log dosyası hazırlanamadı:", err);
+        return undefined;
+    }
 }
 
 // Tüm akışları kapatır ve logların diske yazılmasını bekler
 export async function logKapat(): Promise<void>
 {
-    const aciklar = [...akislar.values()];
+    for (const { stream } of akislar.values()) akisKapat(stream);
     akislar.clear();
 
-    await Promise.all(aciklar.map(({ stream }) => new Promise<void>((resolve) => {
-        if (stream.destroyed || stream.writableEnded) return resolve();
-        stream.once("error", () => resolve());
-        stream.end(() => resolve());
-    })));
+    await Promise.all(kapananlar);
 }
 
 function pad(n: number): string
@@ -111,11 +134,11 @@ function normalize(obj: unknown, aktif: WeakSet<object>): unknown
 
     try {
         if (obj instanceof Error) {
-            const error: Record<string, unknown> = {
+            const error: Record<string, unknown> = Object.assign(Object.create(null), {
                 name: obj.name,
                 message: obj.message,
                 // stack: obj.stack?.split("\n").map(line => line.trim()),
-            };
+            });
 
             for (const key of Object.keys(obj)) {
                 error[key] = normalize((obj as any)[key], aktif);
@@ -144,9 +167,17 @@ function normalize(obj: unknown, aktif: WeakSet<object>): unknown
             return { type: "Set", values: Array.from(obj, value => normalize(value, aktif)) };
         }
 
+        const toJSON = (obj as { toJSON?: unknown }).toJSON;
+
+        if (typeof toJSON === "function") {
+            const sonuc: unknown = toJSON.call(obj);
+            // Kendisini döndürürse aşağıdaki alan kopyalamaya devam et
+            if (sonuc !== obj) return normalize(sonuc, aktif);
+        }
+
         if (Array.isArray(obj)) return obj.map(value => normalize(value, aktif));
 
-        const result: Record<string, unknown> = {};
+        const result: Record<string, unknown> = Object.create(null);
 
         for (const key of Object.keys(obj)) {
             result[key] = normalize((obj as Record<string, unknown>)[key], aktif);
@@ -216,7 +247,7 @@ export class LoggerClass
         const mesaj = args.map(arg => typeof arg === "string" ? arg : safeStringify(arg)).join(" ");
 
         // Dosyaya yaz
-        logStream(date, seviye).write(`[${full}] ${etiket} ${mesaj}\n`);
+        logStream(date, seviye)?.write(`[${full}] ${etiket} ${mesaj}\n`);
 
         // Konsola yaz
         console.log(`[${full}] ${LOG_RENK[seviye]}${etiket}${RENK_RESET} ${mesaj}`);
