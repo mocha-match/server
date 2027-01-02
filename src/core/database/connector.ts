@@ -38,9 +38,11 @@ export async function veritabaniKapat()
     {
         await db.destroy();
         logger.info("Veritabanı bağlantısı kapatıldı.");
+        return 0;
     }
     catch(error)
     {
         logger.error("Veritabanı bağlantısı kapatılırken hata oluştu:", error);
+        return 1;
     }
 }

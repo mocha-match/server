@@ -96,7 +96,8 @@ class _Server
             });
 
             // Veritabanı bağlantısını kapat
-            await veritabaniKapat();
+            const dbCikis = await veritabaniKapat();
+            this.sunucuCikisKodu = dbCikis;
 
             // Loglamayı durdur
             await logKapat();
