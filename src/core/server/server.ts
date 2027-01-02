@@ -11,8 +11,9 @@
  * 		02.01.2027, 15:58:47
  */
 
-import { logger, logKapat } from "../logger";
 import { app } from "./hono";
+import { logger, logKapat } from "../logger";
+import { veritabaniKapat } from "../database";
 import { serve, type ServerType } from "@hono/node-server";
 
 class _Server
@@ -93,6 +94,9 @@ class _Server
                 // Kapanma bitince Promise çözülür
                 this.sunucu.close(() => coz());
             });
+
+            // Veritabanı bağlantısını kapat
+            await veritabaniKapat();
 
             // Loglamayı durdur
             await logKapat();
