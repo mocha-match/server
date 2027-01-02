@@ -12,9 +12,14 @@
  */
 
 import { Server } from "./core/server";
+import { veritabaniBaglan } from "./core/database";
 
 const baslat = async () =>
 {
+    // Sunucu başlatılırken ilk veritaban bağlantısını kontrol et
+    await veritabaniBaglan();
+
+    // Veritabanı bağlantısı başarılı ise sunucuyu başlat
     await Server.Baslat();
 }
 
