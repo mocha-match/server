@@ -62,7 +62,7 @@ class _Server
         );
     }
 
-private async Kapat(cikis_kodu: number)
+    public async Kapat(cikis_kodu: number)
     {
         // process.exit(0) :: Uygulama başarıyla kapatıldı
         // process.exit(1) :: Uygulama hata ile kapatıldı
