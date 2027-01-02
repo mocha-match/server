@@ -11,8 +11,9 @@
  * 		02.01.2027, 15:58:47
  */
 
-import { logger, logKapat } from "../logger";
 import { app } from "./hono";
+import { logger, logKapat } from "../logger";
+import { veritabaniKapat } from "../database";
 import { serve, type ServerType } from "@hono/node-server";
 
 class _Server
@@ -62,7 +63,7 @@ class _Server
         );
     }
 
-private async Kapat(cikis_kodu: number)
+    public async Kapat(cikis_kodu: number)
     {
         // process.exit(0) :: Uygulama başarıyla kapatıldı
         // process.exit(1) :: Uygulama hata ile kapatıldı
@@ -93,6 +94,10 @@ private async Kapat(cikis_kodu: number)
                 // Kapanma bitince Promise çözülür
                 this.sunucu.close(() => coz());
             });
+
+            // Veritabanı bağlantısını kapat
+            const dbCikis = await veritabaniKapat();
+            this.sunucuCikisKodu ||= dbCikis;
 
             // Loglamayı durdur
             await logKapat();
