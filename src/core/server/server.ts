@@ -24,6 +24,9 @@ class _Server
     // Sunucu
     private sunucu: ServerType | null = null;
 
+    // Çıkış kodu
+    private sunucuCikisKodu = 0;
+
     constructor()
     {
         process.on("uncaughtException", (error) =>
@@ -59,17 +62,20 @@ class _Server
         );
     }
 
-    private async Kapat(cikis_kodu: number)
+private async Kapat(cikis_kodu: number)
     {
         // process.exit(0) :: Uygulama başarıyla kapatıldı
         // process.exit(1) :: Uygulama hata ile kapatıldı
+
+        // Hata kodunu sakla; sonradan gelen normal (0) çağrılar bunu sıfırlamaz
+        if(cikis_kodu !== 0) this.sunucuCikisKodu = cikis_kodu;
 
         // Kapatma durumu aktifse bu fonksiyonun alt kısımlarını çalıştırma
         if(this.sunucuKapatiliyor) return;
         this.sunucuKapatiliyor = true;
 
         // Eğer kapanma işlemi gerçekleşmezse sunucuyu zorla kapat
-        setTimeout(() => process.exit(1), this.zorlaKapatmaSuresi).unref();
+        setTimeout(() => process.exit(this.sunucuCikisKodu || 1), this.zorlaKapatmaSuresi).unref();
 
         // Hata yakalama ile gerekli işlemleri kapat
         try
@@ -93,12 +99,13 @@ class _Server
         }
         catch(error)
         {
-            cikis_kodu = 1;
+            // Daha önce kaydedilmiş bir hata kodu varsa koru
+            this.sunucuCikisKodu ||= 1;
             console.error("Kapanış sırasında hata oluştu:", error);
         }
         finally
         {
-            process.exit(cikis_kodu);
+            process.exit(this.sunucuCikisKodu);
         }
     }
 }
