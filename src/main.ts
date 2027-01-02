@@ -11,4 +11,11 @@
  * 		01.01.2027, 17:18:43
  */
 
-console.log("Mocha Match");
+import { Server } from "./core/server";
+
+const baslat = async () =>
+{
+    await Server.Baslat();
+}
+
+baslat();
