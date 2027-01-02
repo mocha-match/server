@@ -97,7 +97,7 @@ class _Server
 
             // Veritabanı bağlantısını kapat
             const dbCikis = await veritabaniKapat();
-            this.sunucuCikisKodu = dbCikis;
+            this.sunucuCikisKodu ||= dbCikis;
 
             // Loglamayı durdur
             await logKapat();
